@@ -3397,40 +3397,100 @@ function norm(s) {
 
 
 function buildFamilyContext(query) {
-  // Normalize query for matching
   const q = (query||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-
-  // Find relevant people based on query keywords
   const words = q.split(/\s+/).filter(w => w.length > 2);
-  let relevant = DATA.filter(p => {
+
+  // ── 1. PALABRAS CLAVE DE PARENTESCO ──────────────────────────────────────
+  const parentescoWords = ['parentesco','primo','prima','tio','tia','sobrino','sobrina',
+    'abuelo','abuela','nieto','nieta','hijo','hija','hermano','hermana','familiar','relacion'];
+  const needsParentesco = parentescoWords.some(w => q.includes(w));
+
+  // ── 2. SERIALIZAR UNA PERSONA (compacto) ─────────────────────────────────
+  function serializePerson(p, full) {
+    let info = p.nombre + '(' + p.genero[0] + ',' + p.estado.replace('Fallecido','†').replace('Vivo','V') + ')';
+    if (p.fnac)  info += ' nac:' + p.fnac;
+    if (p.fdef)  info += ' †:' + p.fdef;
+    if (p.edad)  info += ' edad:' + p.edad;
+    if (p.linea) info += ' L:' + p.linea;
+    if (full) {
+      if (p.padre)   info += ' padre:' + p.padre;
+      if (p.madre)   info += ' madre:' + p.madre;
+      if (p.conyuge) info += ' conyuge:' + p.conyuge;
+      if (p.hijos && p.hijos.length)    info += ' hijos:[' + p.hijos.join(',') + ']';
+      if (p.hermanos && p.hermanos.length) info += ' herm:[' + p.hermanos.slice(0,6).join(',') + ']';
+      if (p.causa)   info += ' causa:' + p.causa;
+    }
+    return info;
+  }
+
+  // ── 3. BUSCAR PERSONAS MENCIONADAS EN LA QUERY ───────────────────────────
+  let directMatch = DATA.filter(p => {
     const n = norm(p.nombre);
     return words.some(w => n.includes(w));
   });
 
-  // If no specific match, include all but compact
-  const useAll = relevant.length === 0;
-  if (useAll) relevant = DATA;
+  // ── 4. EXPANDIR CONTEXTO POR PARENTESCO ──────────────────────────────────
+  // Si hay match directo, incluir también sus familiares inmediatos
+  let familyExpand = new Set();
+  if (directMatch.length > 0 && directMatch.length <= 10) {
+    directMatch.forEach(p => {
+      [p.padre, p.madre, p.conyuge].forEach(nombre => {
+        if (nombre) { const f = DATA.find(x => x.nombre === nombre); if (f) familyExpand.add(f); }
+      });
+      (p.hijos || []).forEach(nombre => {
+        const f = DATA.find(x => x.nombre === nombre); if (f) familyExpand.add(f);
+      });
+      (p.hermanos || []).slice(0, 4).forEach(nombre => {
+        const f = DATA.find(x => x.nombre === nombre); if (f) familyExpand.add(f);
+      });
+    });
+  }
 
-  const lines = relevant.map(p => {
-    let info = p.nombre + ' (' + p.genero[0] + ',' + p.estado.replace('Fallecido','†').replace('Vivo','V') + ')';
-    if (p.fnac) info += ' nac:' + p.fnac;
-    if (p.fdef) info += ' def:' + p.fdef;
-    if (p.edad) info += ' edad:' + p.edad;
-    if (p.linea) info += ' linea:' + p.linea;
-    if (p.padre) info += ' padre:' + p.padre;
-    if (p.madre) info += ' madre:' + p.madre;
-    if (p.conyuge) info += ' conyuge:' + p.conyuge;
-    if (p.hijos && p.hijos.length) info += ' hijos:[' + p.hijos.join(',') + ']';
-    if (p.hermanos && p.hermanos.length) info += ' hermanos:[' + p.hermanos.slice(0,5).join(',') + ']';
-    if (p.causa) info += ' causa:' + p.causa;
-    return info;
+  // ── 5. RESUMEN ESTADÍSTICO POR LÍNEA (siempre incluido, compacto) ─────────
+  const lineaStats = {};
+  DATA.forEach(p => {
+    const l = p.linea || 'Sin línea';
+    if (!lineaStats[l]) lineaStats[l] = { total: 0, vivos: 0, nombres: [] };
+    lineaStats[l].total++;
+    if ((p.estado||'').includes('Vivo')) lineaStats[l].vivos++;
+    if (lineaStats[l].nombres.length < 5) lineaStats[l].nombres.push(p.nombre);
   });
+  const resumenLineas = Object.entries(lineaStats)
+    .map(([l, s]) => `${l}: ${s.total} personas (${s.vivos} vivas), ej: ${s.nombres.join(', ')}`)
+    .join('\n');
 
-  // If query mentions parentesco, include both people's full family
-  const parentescoWords = ['parentesco','primo','prima','tio','tia','sobrino','sobrina','abuelo','abuela','nieto','nieta','hijo','hija','hermano','hermana','familiar','relacion'];
-  const needsParentesco = parentescoWords.some(w => q.includes(w));
+  // ── 6. CONSTRUIR BLOQUE DE DATOS FINAL ────────────────────────────────────
+  let datosBloque = '';
 
-  return 'Eres el asistente del arbol familiar. Responde en español, amable y claro. Usa solo los datos que te doy. Si preguntan por nombre parcial busca todos los que coincidan. Total familia: ' + DATA.length + ' personas.\n\nDATOS RELEVANTES:\n' + lines.join('\n');
+  if (directMatch.length === 0) {
+    // Sin match: solo resumen por línea + sample de 40 personas (sin detalles de familia)
+    const sample = DATA.slice(0, 40);
+    datosBloque = 'RESUMEN POR LÍNEA FAMILIAR:\n' + resumenLineas +
+      '\n\nMUESTRA (primeras 40 personas, sin detalles de parentesco):\n' +
+      sample.map(p => serializePerson(p, false)).join('\n') +
+      '\n\n[Hay ' + DATA.length + ' personas en total. Pide el nombre exacto para más detalles.]';
+  } else {
+    // Con match: personas encontradas con detalle completo + sus familias expandidas
+    const expandArray = [...familyExpand].filter(f => !directMatch.includes(f));
+    datosBloque = 'PERSONAS ENCONTRADAS (detalle completo):\n' +
+      directMatch.map(p => serializePerson(p, true)).join('\n');
+    if (expandArray.length > 0) {
+      datosBloque += '\n\nFAMILIARES RELACIONADOS:\n' +
+        expandArray.map(p => serializePerson(p, true)).join('\n');
+    }
+    if (needsParentesco) {
+      datosBloque += '\n\nRESUMEN DE LÍNEAS (para contexto de parentesco):\n' + resumenLineas;
+    }
+  }
+
+  return [
+    'Eres el asistente del árbol familiar. Responde en español, amable y claro.',
+    'Usa SOLO los datos que te doy. Total familia: ' + DATA.length + ' personas.',
+    'Si preguntan por nombre parcial, busca todos los que coincidan.',
+    'Si no encuentras a alguien, dilo claramente.',
+    '',
+    datosBloque
+  ].join('\n');
 }
 
 
