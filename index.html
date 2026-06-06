@@ -1128,7 +1128,7 @@ td {
 </head>
 <body>
 
-<!-- MÚSICA DE INICIO -->
+
 <audio id="bg-music" loop preload="auto">
   <source src="https://archive.org/download/NuvoleBianchePianoExtremist/NuvoleBianchePianoExtremist.mp3" type="audio/mpeg">
 </audio>
@@ -1139,16 +1139,38 @@ td {
     <div class="login-title">🌳 Árbol Familiar</div>
     <div class="login-sub">Registro Genealógico</div>
 
-    <!-- BOTÓN DE MÚSICA (dentro del login) -->
-    <div style="display:flex; justify-content:center; margin-bottom:18px;">
-      <button id="music-btn" onclick="toggleMusic()" title="Música" style="
-        width:42px; height:42px; border-radius:50%;
-        background:rgba(10,25,50,0.85); border:1px solid rgba(77,168,224,0.5);
-        color:#7cc4f0; font-size:18px; cursor:pointer;
-        display:flex; align-items:center; justify-content:center;
-        transition:all 0.2s; backdrop-filter:blur(4px);
-        box-shadow:0 2px 14px rgba(0,0,0,0.6);
-      ">🎵</button>
+    <!-- BOTONES DE MÚSICA (dentro del login) -->
+    <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:20px; gap:6px;">
+      <div style="display:flex; gap:10px; align-items:center;">
+        <!-- Botón Play -->
+        <button id="music-btn" onclick="playMusic()" title="Reproducir música" style="
+          width:44px; height:44px; border-radius:50%;
+          background:rgba(10,25,50,0.85); border:1px solid rgba(77,168,224,0.5);
+          color:#7cc4f0; font-size:20px; cursor:pointer;
+          display:flex; align-items:center; justify-content:center;
+          transition:all 0.2s; backdrop-filter:blur(4px);
+          box-shadow:0 2px 14px rgba(0,0,0,0.6);
+        ">▶</button>
+        <!-- Botón Silenciar -->
+        <button id="music-mute-btn" onclick="toggleMusic()" title="Silenciar / Activar" style="
+          width:44px; height:44px; border-radius:50%;
+          background:rgba(10,25,50,0.85); border:1px solid rgba(77,168,224,0.4);
+          color:#7cc4f0; font-size:18px; cursor:pointer;
+          display:flex; align-items:center; justify-content:center;
+          transition:all 0.2s; backdrop-filter:blur(4px);
+          box-shadow:0 2px 14px rgba(0,0,0,0.6);
+        ">🎵</button>
+        <!-- Botón Stop -->
+        <button id="music-stop-btn" onclick="stopMusicBtn()" title="Detener música" style="
+          width:44px; height:44px; border-radius:50%;
+          background:rgba(10,25,50,0.85); border:1px solid rgba(77,168,224,0.25);
+          color:#5a84a8; font-size:18px; cursor:pointer;
+          display:flex; align-items:center; justify-content:center;
+          transition:all 0.2s; backdrop-filter:blur(4px);
+          box-shadow:0 2px 14px rgba(0,0,0,0.6);
+        ">⏹</button>
+      </div>
+      <span id="music-hint" style="font-size:10px;color:#5a84a8;letter-spacing:1px;text-transform:uppercase">Toca ▶ para escuchar</span>
     </div>
 
     <div class="login-btn-row">
@@ -1458,6 +1480,8 @@ function doLogin() {
   document.getElementById('login-overlay').style.display = 'none';
   document.getElementById('user-badge-label').textContent = user.label;
   document.getElementById('user-badge-label2').textContent = user.label;
+  // Detener música al entrar al árbol
+  stopMusic();
   renderHistPanel(); // cargar historial del usuario que inició sesión
 }
 
@@ -1468,7 +1492,12 @@ function logoutUser() {
   document.getElementById('login-error').textContent = '';
   selectUser('visita');
   document.getElementById('login-overlay').style.display = 'flex';
-  // Música ya está sonando (no se detuvo al entrar)
+  // Reiniciar música al volver al login
+  musicEnabled = true;
+  startMusic();
+  // Resetear estado visual de botones
+  const hint = document.getElementById('music-hint');
+  if (hint) hint.textContent = 'Toca ▶ para escuchar';
 }
 
 // Initialize: hide pass area is handled by default (admin selected = show pass)
@@ -4293,7 +4322,13 @@ function startMusic() {
   bgMusic.volume = 0;
   bgMusic.play().catch(() => {});
   fadeMusic(0.45, 1200);
-  document.getElementById('music-btn').textContent = '🎵';
+  // Sincronizar estado visual de botones
+  const playBtn = document.getElementById('music-btn');
+  const stopBtn = document.getElementById('music-stop-btn');
+  const hint = document.getElementById('music-hint');
+  if (playBtn) { playBtn.style.color = '#7cc4f0'; playBtn.style.borderColor = 'rgba(77,168,224,0.7)'; playBtn.style.boxShadow = '0 0 14px rgba(77,168,224,0.5)'; }
+  if (stopBtn) { stopBtn.style.color = '#5a84a8'; stopBtn.style.borderColor = 'rgba(77,168,224,0.25)'; }
+  if (hint) hint.textContent = '♪ Sonando...';
 }
 
 function stopMusic(cb) {
@@ -4304,31 +4339,68 @@ function stopMusic(cb) {
   });
 }
 
+function playMusic() {
+  musicEnabled = true;
+  const playBtn = document.getElementById('music-btn');
+  const stopBtn = document.getElementById('music-stop-btn');
+  const hint = document.getElementById('music-hint');
+  bgMusic.volume = 0;
+  bgMusic.play().catch(() => {});
+  fadeMusic(0.45, 1200);
+  // Play activo
+  playBtn.style.color = '#7cc4f0';
+  playBtn.style.borderColor = 'rgba(77,168,224,0.7)';
+  playBtn.style.boxShadow = '0 0 14px rgba(77,168,224,0.5)';
+  // Stop inactivo
+  stopBtn.style.color = '#5a84a8';
+  stopBtn.style.borderColor = 'rgba(77,168,224,0.25)';
+  stopBtn.style.boxShadow = '0 2px 14px rgba(0,0,0,0.6)';
+  if (hint) hint.textContent = '♪ Sonando...';
+}
+
+function stopMusicBtn() {
+  musicEnabled = false;
+  const playBtn = document.getElementById('music-btn');
+  const stopBtn = document.getElementById('music-stop-btn');
+  const hint = document.getElementById('music-hint');
+  fadeMusic(0, 800, () => {
+    bgMusic.pause();
+    bgMusic.currentTime = 0;
+  });
+  // Play inactivo
+  playBtn.style.color = '#5a84a8';
+  playBtn.style.borderColor = 'rgba(77,168,224,0.25)';
+  playBtn.style.boxShadow = '0 2px 14px rgba(0,0,0,0.6)';
+  // Stop activo
+  stopBtn.style.color = '#e05050';
+  stopBtn.style.borderColor = 'rgba(224,80,80,0.5)';
+  stopBtn.style.boxShadow = '0 0 10px rgba(224,80,80,0.3)';
+  if (hint) hint.textContent = 'Música detenida';
+}
+
 function toggleMusic() {
-  musicEnabled = !musicEnabled;
-  const btn = document.getElementById('music-btn');
-  if (musicEnabled) {
-    startMusic();
-    btn.style.color = '#7cc4f0';
-    btn.style.borderColor = 'rgba(77,168,224,0.4)';
+  const muteBtn = document.getElementById('music-mute-btn');
+  const hint = document.getElementById('music-hint');
+  if (bgMusic.paused) {
+    playMusic();
+    if (muteBtn) { muteBtn.textContent = '🎵'; muteBtn.style.color = '#7cc4f0'; }
   } else {
-    stopMusic();
-    btn.style.color = '#5a84a8';
-    btn.style.borderColor = 'rgba(77,168,224,0.15)';
-    btn.textContent = '🔇';
+    musicEnabled = false;
+    fadeMusic(0, 800, () => { bgMusic.pause(); });
+    if (muteBtn) { muteBtn.textContent = '🔇'; muteBtn.style.color = '#5a84a8'; }
+    if (hint) hint.textContent = 'Silenciado';
   }
 }
 
-// Arrancar música al primer toque/click (política de autoplay del navegador)
-function tryAutoplay() {
+// Arrancar música al primer toque/click EN EL LOGIN
+// Usamos el overlay del login para no activarla dentro del árbol
+function tryAutoplayLogin() {
   if (musicEnabled && bgMusic.paused) {
     startMusic();
   }
-  document.removeEventListener('click', tryAutoplay);
-  document.removeEventListener('touchstart', tryAutoplay);
 }
-document.addEventListener('click', tryAutoplay);
-document.addEventListener('touchstart', tryAutoplay);
+document.getElementById('login-overlay').addEventListener('click', tryAutoplayLogin);
+document.getElementById('login-overlay').addEventListener('touchstart', tryAutoplayLogin);
 
 </script>
 
