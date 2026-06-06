@@ -3622,7 +3622,7 @@ window.speechSynthesis.onvoiceschanged = loadVoiceList;
 function speakText(btn) {
   window.speechSynthesis.cancel();
   const bubble = btn.closest('.chat-bubble');
-  const text = bubble.innerText.replace('🔊','').replace('⏹','').trim();
+  const rawText = bubble.innerText.replace('🔊','').replace('⏹','').trim(); const text = rawText.replace(/\*+/g,' ').replace(/#+/g,' ').replace(/_+/g,' ').replace(/•/g,' ').replace(/\s+/g,' ').trim();
   const utt = new SpeechSynthesisUtterance(text);
   applyVoiceSettings(utt);
   btn.textContent = '⏹';
@@ -3703,7 +3703,200 @@ async function sendChatFloat() {
   }
 }
 
+// ── DETECCIÓN DE INTENCIÓN: VER ÁRBOL ────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════
+// SISTEMA DE INTENCIONES — navegación por voz/chat
+// ══════════════════════════════════════════════════════════════════
+
+// Palabras clave de stop para búsqueda de nombres
+const STOP_WORDS = new Set(['muestra','mostrar','dame','quiero','ver','abrir','abre','ir','lleva','llévame',
+  'el','la','de','del','los','las','por','favor','que','como','quien','quién',
+  'arbol','árbol','genealogico','genealogica','ficha','perfil','directorio',
+  'estadisticas','estadísticas','fallecidos','timeline','linea','línea','tiempo',
+  'parentesco','cumpleanos','cumpleaños','dashboard','calendario','asistente',
+  'familia','familiar','registro','genealogia','genealogía','persona']);
+
+// Extrae el nombre más probable de la query
+function extractName(q) {
+  const words = q.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
+  if (!words.length) return null;
+  // Buscar coincidencia exacta primero, luego parcial
+  const exact = DATA.find(p => {
+    const n = norm(p.nombre);
+    return words.some(w => n === w);
+  });
+  if (exact) return exact;
+  return DATA.find(p => {
+    const n = norm(p.nombre);
+    return words.some(w => n.includes(w));
+  }) || null;
+}
+
+// Detecta la intención de la query y devuelve { intent, person }
+// intent: 'arbol' | 'ficha' | 'directorio' | 'dashboard' | 'fallecidos' | 'timeline' | 'parentesco' | 'cumpleanos' | null
+function detectIntent(text) {
+  const q = norm(text);
+
+  const intents = [
+    { key: 'arbol',      words: ['arbol','genealog','tree'] },
+    { key: 'ficha',      words: ['ficha','perfil','informacion','datos','info'] },
+    { key: 'directorio', words: ['directorio','lista','listado','tabla','registro'] },
+    { key: 'dashboard',  words: ['estadistica','estadística','dashboard','resumen','grafica','grafico','datos generales'] },
+    { key: 'fallecidos', words: ['fallecido','fallecidos','muerto','muertos','difunto','difuntos'] },
+    { key: 'timeline',   words: ['timeline','linea de tiempo','línea de tiempo','cronologia','cronología'] },
+    { key: 'parentesco', words: ['parentesco','parentescos','relacion','relación','vinculo','vínculo'] },
+    { key: 'cumpleanos', words: ['cumpleano','cumpleaño','birthday','nacimiento'] },
+  ];
+
+  const navTriggers = ['muestra','mostrar','ver','abrir','abre','ir a','lleva','llévame','quiero ver','dame','abre'];
+  const hasNav = navTriggers.some(w => q.includes(w));
+  if (!hasNav) return { intent: null, person: null };
+
+  let intent = null;
+  for (const i of intents) {
+    if (i.words.some(w => q.includes(w))) { intent = i.key; break; }
+  }
+  if (!intent) return { intent: null, person: null };
+
+  const person = extractName(q);
+  return { intent, person };
+}
+
+// Navegación a una vista (sin evento)
+function goToView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const view = document.getElementById('view-' + name);
+  if (view) view.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    const map = { arbol:'Árbol', directorio:'Directorio', dashboard:'Estadísticas',
+                  fallecidos:'Fallecidos', timeline:'Línea', parentesco:'Parentesco',
+                  cumpleanos:'Cumpleaños', chat:'Asistente' };
+    if (t.textContent.includes(map[name] || '')) t.classList.add('active');
+  });
+  if (name === 'dashboard') buildDashboard();
+  if (name === 'fallecidos') renderFallecidos();
+  if (name === 'timeline') buildTimeline();
+  if (name === 'cumpleanos') buildCumpleanos();
+}
+
+function navigateToTree(person) {
+  goToView('arbol');
+  initTreePan();
+  treeMode = 'personal';
+  ['personal','madre','padre'].forEach(m => {
+    const btn = document.getElementById('btn-modo-' + m);
+    if (btn) btn.classList.toggle('active', m === 'personal');
+  });
+  treeHistory = [];
+  buildTreePersonal(person);
+}
+
+// Estado de confirmación pendiente
+let pendingAction = null;
+
+function addChatConfirm(msg, yesLabel, noLabel, onYes, onNo) {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.innerHTML = `
+    <div class="chat-avatar">🌳</div>
+    <div class="chat-bubble">
+      \${msg}
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button onclick="resolvePending(true)" style="background:var(--accent-dim);border:none;color:var(--text-main);padding:6px 14px;border-radius:16px;font-size:12px;cursor:pointer;font-family:inherit">\${yesLabel}</button>
+        <button onclick="resolvePending(false)" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:6px 14px;border-radius:16px;font-size:12px;cursor:pointer;font-family:inherit">\${noLabel}</button>
+      </div>
+    </div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  pendingAction = { onYes, onNo, div };
+}
+
+function resolvePending(yes) {
+  if (!pendingAction) return;
+  const { onYes, onNo, div } = pendingAction;
+  pendingAction = null;
+  // Quitar botones
+  const btns = div.querySelectorAll('button');
+  btns.forEach(b => b.remove());
+  if (yes) onYes(); else if (onNo) onNo();
+}
+
+// Ejecuta la intención detectada, con confirmación si hay ficha involucrada
+function executeIntent(intent, person, reply) {
+  const icons = { arbol:'🌳', ficha:'📋', directorio:'📋', dashboard:'📊',
+                  fallecidos:'✝', timeline:'📅', parentesco:'🔗', cumpleanos:'🎂' };
+  const labels = { arbol:'Árbol', ficha:'Ficha', directorio:'Directorio', dashboard:'Estadísticas',
+                   fallecidos:'Fallecidos', timeline:'Línea de Tiempo', parentesco:'Parentesco', cumpleanos:'Cumpleaños' };
+
+  const icon = icons[intent] || '📌';
+  const label = labels[intent] || intent;
+
+  if (intent === 'ficha' && person) {
+    // Confirmación: ¿te la leo o te abro la ficha?
+    addChatConfirm(
+      `Encontré la ficha de <strong>\${person.nombre}</strong>. ¿Qué prefieres?`,
+      '📖 Léeme la ficha',
+      `📋 Ir a la ficha`,
+      () => {
+        // Leer la ficha en chat
+        const info = [
+          person.nombre,
+          person.genero, person.estado,
+          person.fnac ? 'Nacimiento: ' + person.fnac : '',
+          person.fdef ? 'Fallecimiento: ' + person.fdef : '',
+          person.edad ? 'Edad: ' + person.edad : '',
+          person.linea ? 'Línea: ' + person.linea : '',
+          person.padre ? 'Padre: ' + person.padre : '',
+          person.madre ? 'Madre: ' + person.madre : '',
+          person.conyuge ? 'Cónyuge: ' + person.conyuge : '',
+          person.hijos && person.hijos.length ? 'Hijos: ' + person.hijos.join(', ') : '',
+          person.causa ? 'Causa de fallecimiento: ' + person.causa : '',
+        ].filter(Boolean).join('. ');
+        addChatMsg('bot', '📋 <strong>' + person.nombre + '</strong><br>' + info.replace(/\. /g,'<br>'));
+      },
+      () => {
+        addChatMsg('bot', icon + ' Abriendo ficha de <strong>' + person.nombre + '</strong>...');
+        setTimeout(() => { goToView('directorio'); openProfile(person.id); }, 500);
+      }
+    );
+    return;
+  }
+
+  if (intent === 'arbol' && person) {
+    addChatConfirm(
+      `¿Quieres ver el árbol de <strong>\${person.nombre}</strong>?`,
+      `\${icon} Ver árbol`,
+      '💬 Solo información',
+      () => { addChatMsg('bot', icon + ' Abriendo árbol de <strong>' + person.nombre + '</strong>...'); setTimeout(() => navigateToTree(person), 500); },
+      () => { addChatMsg('bot', reply); }
+    );
+    return;
+  }
+
+  // Para el resto de vistas: confirmación simple
+  if (person) {
+    addChatConfirm(
+      `¿Quieres ir a <strong>\${label}</strong> para ver información de <strong>\${person.nombre}</strong>?`,
+      `\${icon} Ir a \${label}`,
+      '💬 Solo información',
+      () => { addChatMsg('bot', icon + ' Abriendo <strong>' + label + '</strong>...'); setTimeout(() => goToView(intent), 500); },
+      () => { addChatMsg('bot', reply); }
+    );
+  } else {
+    addChatConfirm(
+      `¿Quieres que te lleve a <strong>\${label}</strong>?`,
+      `\${icon} Ir a \${label}`,
+      '💬 No, gracias',
+      () => { addChatMsg('bot', icon + ' Abriendo <strong>' + label + '</strong>...'); setTimeout(() => goToView(intent), 500); },
+      () => { addChatMsg('bot', reply); }
+    );
+  }
+}
+
 async function sendChat() {
+  if (pendingAction) return; // esperar resolución
   const input = document.getElementById('chat-input');
   const btn = document.getElementById('chat-send-btn');
   const text = input.value.trim();
@@ -3735,9 +3928,15 @@ async function sendChat() {
     const data = await res.json();
     removeTyping();
     const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude obtener respuesta. Intenta de nuevo.';
-    addChatMsg('bot', reply);
     chatHistory.push({role:'model', parts:[{text:reply}]});
     if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+    // ── Detectar intención de navegación ──
+    const { intent, person } = detectIntent(text);
+    if (intent) {
+      executeIntent(intent, person, reply);
+    } else {
+      addChatMsg('bot', reply);
+    }
   } catch(err) {
     removeTyping();
     addChatMsg('bot', 'Error al conectar. Verifica tu conexión e intenta de nuevo.');
