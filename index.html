@@ -3385,7 +3385,7 @@ function bloodlineClear() {
 // ══════════════════════════════════════════════════════
 // CHAT IA — Gemini (búsqueda flexible + voz + botón flotante)
 // ══════════════════════════════════════════════════════
-const GEMINI_KEY = 'AQ.Ab8RN6LLPqBJp2z7H0K8sjFyQBO9sRjh7W5Qm2SbUPVNNZ0zAQ';
+const GEMINI_KEY = 'PEGA_TU_KEY_AQUI';
 let chatHistory = [];
 let chatVoiceOn = false;
 let chatOpen = false;
@@ -3395,38 +3395,44 @@ function norm(s) {
   return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 }
 
-function buildFamilyContext() {
-  const lines = DATA.map(p => {
-    let info = `ID:${p.id} | Nombre: ${p.nombre} | Género: ${p.genero} | Estado: ${p.estado}`;
-    if (p.fnac) info += ` | Nacimiento: ${p.fnac}`;
-    if (p.fdef) info += ` | Fallecimiento: ${p.fdef}`;
-    if (p.edad) info += ` | Edad: ${p.edad}`;
-    if (p.edadFallec) info += ` | Edad al fallecer: ${p.edadFallec}`;
-    if (p.linea) info += ` | Línea: ${p.linea}`;
-    if (p.gen) info += ` | Generación: ${p.gen}`;
-    if (p.padre) info += ` | Padre: ${p.padre}`;
-    if (p.madre) info += ` | Madre: ${p.madre}`;
-    if (p.conyuge) info += ` | Cónyuge: ${p.conyuge}`;
-    if (p.conviviente) info += ` | Conviviente: ${p.conviviente}`;
-    if (p.hermanos && p.hermanos.length) info += ` | Hermanos: ${p.hermanos.join(', ')}`;
-    if (p.hijos && p.hijos.length) info += ` | Hijos: ${p.hijos.join(', ')}`;
-    if (p.nHijos) info += ` | N° hijos: ${p.nHijos}`;
-    if (p.causa) info += ` | Causa de muerte: ${p.causa}`;
+
+function buildFamilyContext(query) {
+  // Normalize query for matching
+  const q = (query||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+  // Find relevant people based on query keywords
+  const words = q.split(/\s+/).filter(w => w.length > 2);
+  let relevant = DATA.filter(p => {
+    const n = norm(p.nombre);
+    return words.some(w => n.includes(w));
+  });
+
+  // If no specific match, include all but compact
+  const useAll = relevant.length === 0;
+  if (useAll) relevant = DATA;
+
+  const lines = relevant.map(p => {
+    let info = p.nombre + ' (' + p.genero[0] + ',' + p.estado.replace('Fallecido','†').replace('Vivo','V') + ')';
+    if (p.fnac) info += ' nac:' + p.fnac;
+    if (p.fdef) info += ' def:' + p.fdef;
+    if (p.edad) info += ' edad:' + p.edad;
+    if (p.linea) info += ' linea:' + p.linea;
+    if (p.padre) info += ' padre:' + p.padre;
+    if (p.madre) info += ' madre:' + p.madre;
+    if (p.conyuge) info += ' conyuge:' + p.conyuge;
+    if (p.hijos && p.hijos.length) info += ' hijos:[' + p.hijos.join(',') + ']';
+    if (p.hermanos && p.hermanos.length) info += ' hermanos:[' + p.hermanos.slice(0,5).join(',') + ']';
+    if (p.causa) info += ' causa:' + p.causa;
     return info;
   });
-  return `Eres el asistente del árbol genealógico familiar. Tienes acceso a todos los datos de la familia.
-Reglas importantes:
-- Responde SIEMPRE en español, de forma amable y clara.
-- Si preguntan por una persona con nombre parcial (ej: "felipe", "maria"), busca TODOS los que contengan ese nombre y muéstralos.
-- Ignora tildes y mayúsculas al buscar nombres.
-- Si hay varias personas con ese nombre, lista todas con sus datos principales.
-- Si preguntan parentesco entre dos personas, analiza los datos y explica la relación detalladamente.
-- Sé conciso pero completo. No inventes datos que no estén en la lista.
-- Si no encuentras a alguien, di que no está registrado.
 
-DATOS DE LA FAMILIA (${DATA.length} personas registradas):
-${lines.join('\n')}`;
+  // If query mentions parentesco, include both people's full family
+  const parentescoWords = ['parentesco','primo','prima','tio','tia','sobrino','sobrina','abuelo','abuela','nieto','nieta','hijo','hija','hermano','hermana','familiar','relacion'];
+  const needsParentesco = parentescoWords.some(w => q.includes(w));
+
+  return 'Eres el asistente del arbol familiar. Responde en español, amable y claro. Usa solo los datos que te doy. Si preguntan por nombre parcial busca todos los que coincidan. Total familia: ' + DATA.length + ' personas.\n\nDATOS RELEVANTES:\n' + lines.join('\n');
 }
+
 
 function chatSuggest(el) {
   document.getElementById('chat-input').value = el.textContent;
@@ -3514,15 +3520,15 @@ async function sendChatFloat() {
   box.scrollTop = box.scrollHeight;
   chatHistory.push({role:'user', parts:[{text}]});
   try {
-    const systemCtx = buildFamilyContext();
+    const systemCtx = buildFamilyContext(text);
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`,
       { method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
           contents: chatHistory.length===1
             ? [{role:'user',parts:[{text:systemCtx+'\n\nPregunta: '+text}]}]
             : [{role:'user',parts:[{text:systemCtx+'\n\nComienza.'}]},{role:'model',parts:[{text:'¡Hola! ¿En qué te puedo ayudar?'}]},...chatHistory],
-          generationConfig:{maxOutputTokens:800,temperature:0.2}
+          generationConfig:{maxOutputTokens:500,temperature:0.2}
         })
       }
     );
@@ -3558,7 +3564,7 @@ async function sendChat() {
   addTyping();
   chatHistory.push({ role:'user', parts:[{text}] });
   try {
-    const systemCtx = buildFamilyContext();
+    const systemCtx = buildFamilyContext(text);
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`,
       {
@@ -3572,7 +3578,7 @@ async function sendChat() {
                 {role:'model', parts:[{text:'¡Hola! Soy el asistente del árbol familiar. ¿En qué te puedo ayudar?'}]},
                 ...chatHistory
               ],
-          generationConfig:{ maxOutputTokens:800, temperature:0.2 }
+          generationConfig:{ maxOutputTokens:500, temperature:0.2 }
         })
       }
     );
