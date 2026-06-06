@@ -1045,6 +1045,35 @@ td {
 .chat-sug { background:#0a1828; border:1px solid #1e3a58; color:var(--accent); padding:5px 12px; border-radius:16px; font-size:11px; cursor:pointer; transition:all 0.15s; }
 .chat-sug:hover { background:#0e2848; color:var(--accent-bright); border-color:var(--accent); }
 @media (max-width:768px) { .chat-wrap { height:calc(100vh - 240px); } .chat-bubble { max-width:90%; } }
+/* ── BOTÓN FLOTANTE CHAT ── */
+#chat-fab {
+  position:fixed; bottom:24px; right:24px; z-index:500;
+  width:56px; height:56px; border-radius:50%;
+  background:linear-gradient(135deg,#0a2a50,#0e3a6a);
+  border:2px solid var(--accent);
+  color:#fff; font-size:24px; cursor:pointer;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+  display:flex; align-items:center; justify-content:center;
+  transition:all 0.2s;
+}
+#chat-fab:hover { transform:scale(1.1); box-shadow:0 6px 28px rgba(77,168,224,0.4); }
+#chat-float-panel {
+  display:none;
+  position:fixed; bottom:92px; right:24px; z-index:500;
+  width:340px; max-width:calc(100vw - 32px);
+  background:#070f1a; border:1px solid var(--card-border);
+  border-radius:14px; padding:16px;
+  box-shadow:0 8px 40px rgba(0,0,0,0.7);
+  flex-direction:column;
+  animation:slideUp 0.2s ease;
+}
+.chat-voice-msg-btn {
+  background:none; border:none; cursor:pointer;
+  font-size:13px; margin-left:8px; opacity:0.6;
+  vertical-align:middle; padding:0;
+  transition:opacity 0.15s;
+}
+.chat-voice-msg-btn:hover { opacity:1; }
 </style>
 </head>
 <body>
@@ -3306,18 +3335,21 @@ function bloodlineClear() {
 <div id="view-chat" class="view">
   <div class="chat-wrap">
     <div class="chat-header">🤖 Asistente Familiar</div>
-    <div class="chat-sub">Pregúntame cualquier cosa sobre la familia — fichas, parentescos, fechas, estadísticas...</div>
-    <div class="chat-suggestions" id="chat-sugs">
+    <div class="chat-sub">Pregúntame por cualquier persona, parentesco, fecha o estadística. Puedes usar solo el primer nombre.</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <button id="chat-voice-toggle" onclick="toggleChatVoice()" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;transition:all 0.15s">🔇 Voz OFF</button>
+      <button onclick="chatHistory=[];document.getElementById('chat-messages').innerHTML='<div class=\'chat-msg bot\'><div class=\'chat-avatar\'>🌳</div><div class=\'chat-bubble\'>Chat reiniciado. ¿En qué te puedo ayudar?</div></div>'" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit">🗑 Limpiar</button>
+    </div>
+    <div class="chat-suggestions">
       <span class="chat-sug" onclick="chatSuggest(this)">¿Quién es Felipe?</span>
-      <span class="chat-sug" onclick="chatSuggest(this)">¿Cuántas personas hay en total?</span>
+      <span class="chat-sug" onclick="chatSuggest(this)">¿Cuántas personas hay?</span>
       <span class="chat-sug" onclick="chatSuggest(this)">¿Quiénes cumplen años este mes?</span>
-      <span class="chat-sug" onclick="chatSuggest(this)">¿Cuál es la persona más longeva?</span>
-      <span class="chat-sug" onclick="chatSuggest(this)">¿Quiénes son los hijos de [nombre]?</span>
+      <span class="chat-sug" onclick="chatSuggest(this)">¿La persona más longeva?</span>
     </div>
     <div class="chat-messages" id="chat-messages">
       <div class="chat-msg bot">
         <div class="chat-avatar">🌳</div>
-        <div class="chat-bubble">¡Hola! Soy el asistente del árbol familiar. Conozco todos los datos registrados — fichas, parentescos, fechas y más. ¿En qué te puedo ayudar?</div>
+        <div class="chat-bubble">¡Hola! Soy el asistente del árbol familiar. Puedes preguntarme por cualquier persona con solo su primer nombre, parentescos, fechas y más. ¿En qué te puedo ayudar?<button class="chat-voice-msg-btn" onclick="speakText(this)" title="Escuchar">🔊</button></div>
       </div>
     </div>
     <div class="chat-input-row">
@@ -3327,12 +3359,41 @@ function bloodlineClear() {
   </div>
 </div>
 
+<!-- BOTÓN FLOTANTE -->
+<button id="chat-fab" onclick="toggleChatFloat()" title="Asistente familiar">🤖</button>
+<div id="chat-float-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <span style="font-family:'Playfair Display',serif;font-size:15px;color:var(--accent-bright);font-weight:700">🌳 Asistente Familiar</span>
+    <div style="display:flex;gap:6px">
+      <button id="chat-voice-toggle-float" onclick="toggleChatVoice()" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:4px 10px;border-radius:16px;font-size:11px;cursor:pointer;font-family:inherit">🔇</button>
+      <button onclick="toggleChatFloat()" style="background:none;border:none;color:var(--text-dim);font-size:18px;cursor:pointer;line-height:1">✕</button>
+    </div>
+  </div>
+  <div class="chat-messages" id="chat-messages-float" style="height:300px;margin-bottom:8px">
+    <div class="chat-msg bot">
+      <div class="chat-avatar">🌳</div>
+      <div class="chat-bubble">¡Hola! Pregúntame por cualquier persona o parentesco. <button class="chat-voice-msg-btn" onclick="speakText(this)">🔊</button></div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chat-input-float" type="text" placeholder="Pregunta sobre la familia..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendChatFloat()}" maxlength="500" style="font-size:13px;padding:9px 12px">
+    <button class="chat-send-btn" onclick="sendChatFloat()" style="padding:9px 14px;font-size:16px">➤</button>
+  </div>
+</div>
+
 <script>
 // ══════════════════════════════════════════════════════
-// CHAT IA — Gemini
+// CHAT IA — Gemini (búsqueda flexible + voz + botón flotante)
 // ══════════════════════════════════════════════════════
 const GEMINI_KEY = 'AQ.Ab8RN6JaR3Yke41U7telgEWlYUcg-5x1mrDj7QJe8rWhhMpIzQ';
 let chatHistory = [];
+let chatVoiceOn = false;
+let chatOpen = false;
+
+// Normaliza texto: minúsculas, sin tildes
+function norm(s) {
+  return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
 
 function buildFamilyContext() {
   const lines = DATA.map(p => {
@@ -3353,43 +3414,137 @@ function buildFamilyContext() {
     if (p.causa) info += ` | Causa de muerte: ${p.causa}`;
     return info;
   });
-  return `Eres el asistente del árbol genealógico familiar. Tienes acceso a todos los datos de la familia. Responde siempre en español, de forma amable y clara. Si te preguntan por una persona, da todos sus datos relevantes. Si preguntan por parentesco entre dos personas, analiza los datos y explica la relación. Sé conciso pero completo. No inventes datos que no estén en la lista.
+  return `Eres el asistente del árbol genealógico familiar. Tienes acceso a todos los datos de la familia.
+Reglas importantes:
+- Responde SIEMPRE en español, de forma amable y clara.
+- Si preguntan por una persona con nombre parcial (ej: "felipe", "maria"), busca TODOS los que contengan ese nombre y muéstralos.
+- Ignora tildes y mayúsculas al buscar nombres.
+- Si hay varias personas con ese nombre, lista todas con sus datos principales.
+- Si preguntan parentesco entre dos personas, analiza los datos y explica la relación detalladamente.
+- Sé conciso pero completo. No inventes datos que no estén en la lista.
+- Si no encuentras a alguien, di que no está registrado.
 
-DATOS DE LA FAMILIA (${DATA.length} personas):
+DATOS DE LA FAMILIA (${DATA.length} personas registradas):
 ${lines.join('\n')}`;
 }
 
 function chatSuggest(el) {
-  const input = document.getElementById('chat-input');
-  input.value = el.textContent;
-  input.focus();
+  document.getElementById('chat-input').value = el.textContent;
+  document.getElementById('chat-input').focus();
 }
 
 function addChatMsg(role, text) {
   const box = document.getElementById('chat-messages');
   const div = document.createElement('div');
   div.className = `chat-msg ${role}`;
+  const cleanText = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
   div.innerHTML = `
-    <div class="chat-avatar">${role === 'user' ? '👤' : '🌳'}</div>
-    <div class="chat-bubble">${text.replace(/\n/g, '<br>')}</div>
-  `;
+    <div class="chat-avatar">${role==='user'?'👤':'🌳'}</div>
+    <div class="chat-bubble">
+      ${cleanText}
+      ${role==='bot' ? '<button class="chat-voice-msg-btn" onclick="speakText(this)" title="Escuchar">🔊</button>' : ''}
+    </div>`;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
+  if (role==='bot' && chatVoiceOn) speakText(div.querySelector('.chat-voice-msg-btn'));
 }
 
 function addTyping() {
   const box = document.getElementById('chat-messages');
   const div = document.createElement('div');
-  div.className = 'chat-msg bot';
-  div.id = 'chat-typing-indicator';
+  div.className = 'chat-msg bot'; div.id = 'chat-typing-indicator';
   div.innerHTML = `<div class="chat-avatar">🌳</div><div class="chat-bubble"><div class="chat-typing"><span></span><span></span><span></span></div></div>`;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
+function removeTyping() { const t=document.getElementById('chat-typing-indicator'); if(t)t.remove(); }
 
-function removeTyping() {
-  const t = document.getElementById('chat-typing-indicator');
-  if (t) t.remove();
+function speakText(btn) {
+  window.speechSynthesis.cancel();
+  const bubble = btn.closest('.chat-bubble');
+  const text = bubble.innerText.replace('🔊','').trim();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = 'es-ES'; utt.rate = 0.95;
+  // Prefer a Spanish voice if available
+  const voices = window.speechSynthesis.getVoices();
+  const esVoice = voices.find(v => v.lang.startsWith('es'));
+  if (esVoice) utt.voice = esVoice;
+  btn.textContent = '⏹';
+  utt.onend = () => { btn.textContent = '🔊'; };
+  window.speechSynthesis.speak(utt);
+}
+
+function toggleChatVoice() {
+  chatVoiceOn = !chatVoiceOn;
+  ['chat-voice-toggle','chat-voice-toggle-float'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.textContent = chatVoiceOn ? (id.includes('float') ? '🔊' : '🔊 Voz ON') : (id.includes('float') ? '🔇' : '🔇 Voz OFF');
+    btn.style.borderColor = chatVoiceOn ? 'var(--accent-bright)' : 'var(--card-border)';
+    btn.style.color = chatVoiceOn ? 'var(--accent-bright)' : 'var(--text-dim)';
+  });
+  if (!chatVoiceOn) window.speechSynthesis.cancel();
+}
+
+function toggleChatFloat() {
+  chatOpen = !chatOpen;
+  const panel = document.getElementById('chat-float-panel');
+  const fab = document.getElementById('chat-fab');
+  panel.style.display = chatOpen ? 'flex' : 'none';
+  fab.textContent = chatOpen ? '✕' : '🤖';
+  if (chatOpen) document.getElementById('chat-input').focus();
+}
+
+async function sendChatFloat() {
+  const input = document.getElementById('chat-input-float');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const box = document.getElementById('chat-messages-float');
+  // Add user msg to float panel
+  const uDiv = document.createElement('div');
+  uDiv.className = 'chat-msg user';
+  uDiv.innerHTML = `<div class="chat-avatar">👤</div><div class="chat-bubble">${text}</div>`;
+  box.appendChild(uDiv);
+  // Typing indicator
+  const tDiv = document.createElement('div');
+  tDiv.className = 'chat-msg bot'; tDiv.id = 'chat-typing-float';
+  tDiv.innerHTML = `<div class="chat-avatar">🌳</div><div class="chat-bubble"><div class="chat-typing"><span></span><span></span><span></span></div></div>`;
+  box.appendChild(tDiv);
+  box.scrollTop = box.scrollHeight;
+  chatHistory.push({role:'user', parts:[{text}]});
+  try {
+    const systemCtx = buildFamilyContext();
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
+      { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          contents: chatHistory.length===1
+            ? [{role:'user',parts:[{text:systemCtx+'\n\nPregunta: '+text}]}]
+            : [{role:'user',parts:[{text:systemCtx+'\n\nComienza.'}]},{role:'model',parts:[{text:'¡Hola! ¿En qué te puedo ayudar?'}]},...chatHistory],
+          generationConfig:{maxOutputTokens:800,temperature:0.2}
+        })
+      }
+    );
+    const data = await res.json();
+    tDiv.remove();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin respuesta.';
+    const bDiv = document.createElement('div');
+    bDiv.className = 'chat-msg bot';
+    bDiv.innerHTML = `<div class="chat-avatar">🌳</div><div class="chat-bubble">${reply.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}<button class="chat-voice-msg-btn" onclick="speakText(this)">🔊</button></div>`;
+    box.appendChild(bDiv);
+    box.scrollTop = box.scrollHeight;
+    chatHistory.push({role:'model',parts:[{text:reply}]});
+    if (chatHistory.length>20) chatHistory=chatHistory.slice(-20);
+    if (chatVoiceOn) speakText(bDiv.querySelector('.chat-voice-msg-btn'));
+  } catch(e) {
+    tDiv.remove();
+    const eDiv = document.createElement('div');
+    eDiv.className='chat-msg bot';
+    eDiv.innerHTML=`<div class="chat-avatar">🌳</div><div class="chat-bubble">Error al conectar. Intenta de nuevo.</div>`;
+    box.appendChild(eDiv);
+    box.scrollTop=box.scrollHeight;
+  }
 }
 
 async function sendChat() {
@@ -3397,35 +3552,27 @@ async function sendChat() {
   const btn = document.getElementById('chat-send-btn');
   const text = input.value.trim();
   if (!text) return;
-
   input.value = '';
   btn.disabled = true;
   addChatMsg('user', text);
   addTyping();
-
-  chatHistory.push({ role: 'user', parts: [{ text }] });
-
+  chatHistory.push({ role:'user', parts:[{text}] });
   try {
     const systemCtx = buildFamilyContext();
-    const messages = [
-      { role: 'user', parts: [{ text: systemCtx + '\n\n---\nPrimera pregunta: ' + text }] },
-      ...chatHistory.slice(1)
-    ];
-
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
       {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
           contents: chatHistory.length === 1
-            ? [{ role: 'user', parts: [{ text: systemCtx + '\n\nPregunta: ' + text }] }]
+            ? [{role:'user', parts:[{text: systemCtx+'\n\nPregunta: '+text}]}]
             : [
-                { role: 'user', parts: [{ text: systemCtx + '\n\nPrimera pregunta del usuario.' }] },
-                { role: 'model', parts: [{ text: '¡Hola! Soy el asistente del árbol familiar. Conozco todos los datos registrados. ¿En qué te puedo ayudar?' }] },
+                {role:'user', parts:[{text: systemCtx+'\n\nComienza la conversación.'}]},
+                {role:'model', parts:[{text:'¡Hola! Soy el asistente del árbol familiar. ¿En qué te puedo ayudar?'}]},
                 ...chatHistory
               ],
-          generationConfig: { maxOutputTokens: 800, temperature: 0.3 }
+          generationConfig:{ maxOutputTokens:800, temperature:0.2 }
         })
       }
     );
@@ -3433,11 +3580,11 @@ async function sendChat() {
     removeTyping();
     const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude obtener respuesta. Intenta de nuevo.';
     addChatMsg('bot', reply);
-    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+    chatHistory.push({role:'model', parts:[{text:reply}]});
     if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
   } catch(err) {
     removeTyping();
-    addChatMsg('bot', 'Error al conectar con el asistente. Verifica tu conexión e intenta de nuevo.');
+    addChatMsg('bot', 'Error al conectar. Verifica tu conexión e intenta de nuevo.');
   }
   btn.disabled = false;
   input.focus();
