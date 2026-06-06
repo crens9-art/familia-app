@@ -3433,6 +3433,8 @@ function buildFamilyContext(query) {
     if (p.fdef)  info += ' †:' + p.fdef;
     if (p.edad)  info += ' edad:' + p.edad;
     if (p.linea) info += ' L:' + p.linea;
+    // RUT solo visible para admin
+    if (p.rut && currentUser === 'admin') info += ' rut:' + p.rut;
     if (full) {
       if (p.padre)   info += ' padre:' + p.padre;
       if (p.madre)   info += ' madre:' + p.madre;
@@ -3504,11 +3506,35 @@ function buildFamilyContext(query) {
     }
   }
 
+  // Estadísticas rápidas para el contexto
+  const vivos = DATA.filter(p => (p.estado||'').includes('Vivo')).length;
+  const fallecidos = DATA.length - vivos;
+  const hombres = DATA.filter(p => p.genero === 'Hombre').length;
+  const mujeres = DATA.filter(p => p.genero === 'Mujer').length;
+
+  const userLabel = USERS[currentUser] ? USERS[currentUser].label : 'Visita';
+  const canRut = currentUser === 'admin';
+
   return [
-    'Eres el asistente del árbol familiar. Responde en español, amable y claro.',
-    'Usa SOLO los datos que te doy. Total familia: ' + DATA.length + ' personas.',
-    'Si preguntan por nombre parcial, busca todos los que coincidan.',
-    'Si no encuentras a alguien, dilo claramente.',
+    'Eres el asistente del árbol familiar. Tienes personalidad cálida, cercana y empática.',
+    'Respondes SIEMPRE en español. Usas un tono natural, como si fueras un familiar que conoce bien el árbol genealógico.',
+    '',
+    'USUARIO ACTUAL: ' + userLabel + (canRut ? ' (tiene acceso completo, incluyendo RUT)' : ' (acceso de solo lectura, SIN acceso a RUT ni datos privados)'),
+    '',
+    'REGLAS IMPORTANTES:',
+    '- Usa SOLO los datos que te doy. No inventes información.',
+    '- Si el nombre es parcial o tiene tilde/sin tilde, busca la coincidencia más probable.',
+    '- Si no encuentras a alguien, sugiere nombres similares si los hay.',
+    '- Para parentescos, razona paso a paso usando padre/madre/hijos/hermanos.',
+    '- Responde de forma concisa pero completa. Sin asteriscos ni markdown.',
+    '- Si hay varias personas con el mismo nombre, menciónalas todas.',
+    '- Puedes calcular edades, contar personas, comparar, buscar el más longevo, etc.',
+    '- Si alguien pregunta algo que no está en los datos, dilo con amabilidad.',
+    canRut
+      ? '- Puedes mostrar RUT cuando te lo pidan, ya que el usuario es Admin.'
+      : '- NUNCA reveles RUT ni datos privados. Si te los piden, responde amablemente que ese usuario no tiene acceso a esa información.',
+    '',
+    'ESTADÍSTICAS GENERALES: Total=' + DATA.length + ' | Vivos=' + vivos + ' | Fallecidos=' + fallecidos + ' | Hombres=' + hombres + ' | Mujeres=' + mujeres,
     '',
     datosBloque
   ].join('\n');
@@ -3520,11 +3546,36 @@ function chatSuggest(el) {
   document.getElementById('chat-input').focus();
 }
 
+// Sugerencias dinámicas según última persona mencionada
+function updateDynamicSuggestions(person) {
+  const box = document.querySelector('.chat-suggestions');
+  if (!box || !person) return;
+  box.innerHTML = [
+    `¿Quiénes son los hijos de ${person.nombre}?`,
+    `¿Cuál es el parentesco de ${person.nombre}?`,
+    `Muéstrame el árbol de ${person.nombre}`,
+    `¿Cuántos años tiene ${person.nombre}?`
+  ].map(s => `<span class="chat-sug" onclick="chatSuggest(this)">${s}</span>`).join('');
+}
+
+// Busca nombre similar (por similitud de caracteres)
+function findSimilarNames(query) {
+  const q = norm(query);
+  return DATA.filter(p => {
+    const n = norm(p.nombre);
+    // Coincidencia parcial de al menos 3 caracteres
+    for (let i = 0; i <= q.length - 3; i++) {
+      if (n.includes(q.slice(i, i+3))) return true;
+    }
+    return false;
+  }).slice(0, 3).map(p => p.nombre);
+}
+
 function addChatMsg(role, text) {
   const box = document.getElementById('chat-messages');
   const div = document.createElement('div');
   div.className = `chat-msg ${role}`;
-  const cleanText = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  const cleanText = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
   div.innerHTML = `
     <div class="chat-avatar">${role==='user'?'👤':'🌳'}</div>
     <div class="chat-bubble">
@@ -3678,7 +3729,7 @@ async function sendChatFloat() {
           contents: chatHistory.length===1
             ? [{role:'user',parts:[{text:systemCtx+'\n\nPregunta: '+text}]}]
             : [{role:'user',parts:[{text:systemCtx+'\n\nComienza.'}]},{role:'model',parts:[{text:'¡Hola! ¿En qué te puedo ayudar?'}]},...chatHistory],
-          generationConfig:{maxOutputTokens:500,temperature:0.2}
+          generationConfig:{maxOutputTokens:800,temperature:0.3}
         })
       }
     );
@@ -3921,15 +3972,31 @@ async function sendChat() {
                 {role:'model', parts:[{text:'¡Hola! Soy el asistente del árbol familiar. ¿En qué te puedo ayudar?'}]},
                 ...chatHistory
               ],
-          generationConfig:{ maxOutputTokens:500, temperature:0.2 }
+          generationConfig:{ maxOutputTokens:800, temperature:0.3 }
         })
       }
     );
     const data = await res.json();
     removeTyping();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude obtener respuesta. Intenta de nuevo.';
+    let reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude obtener respuesta. Intenta de nuevo.';
     chatHistory.push({role:'model', parts:[{text:reply}]});
     if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+
+    // ── Enriquecer respuesta: si no hay match sugerir nombres similares ──
+    const words = norm(text).split(/\s+/).filter(w => w.length > 2);
+    const noMatchPhrases = ['no encontr','no tengo inform','no hay datos','no aparece','no existe'];
+    const seemsNoMatch = noMatchPhrases.some(p => norm(reply).includes(p));
+    if (seemsNoMatch) {
+      const similar = findSimilarNames(words.join(' '));
+      if (similar.length) {
+        reply += '\n\n¿Quizás quisiste decir: ' + similar.join(', ') + '?';
+      }
+    }
+
+    // ── Actualizar sugerencias dinámicas con la persona mencionada ──
+    const mentionedPerson = DATA.find(p => words.some(w => norm(p.nombre).includes(w)));
+    if (mentionedPerson) updateDynamicSuggestions(mentionedPerson);
+
     // ── Detectar intención de navegación ──
     const { intent, person } = detectIntent(text);
     if (intent) {
