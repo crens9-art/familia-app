@@ -3336,9 +3336,30 @@ function bloodlineClear() {
   <div class="chat-wrap">
     <div class="chat-header">🤖 Asistente Familiar</div>
     <div class="chat-sub">Pregúntame por cualquier persona, parentesco, fecha o estadística. Puedes usar solo el primer nombre.</div>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
       <button id="chat-voice-toggle" onclick="toggleChatVoice()" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;transition:all 0.15s">🔇 Voz OFF</button>
+      <button onclick="toggleVoiceSettings()" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit" title="Configurar voz">⚙️ Voz</button>
       <button onclick="chatHistory=[];document.getElementById('chat-messages').innerHTML='<div class=\'chat-msg bot\'><div class=\'chat-avatar\'>🌳</div><div class=\'chat-bubble\'>Chat reiniciado. ¿En qué te puedo ayudar?</div></div>'" style="background:var(--card-bg);border:1px solid var(--card-border);color:var(--text-dim);padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit">🗑 Limpiar</button>
+    </div>
+    <!-- Panel configuración de voz -->
+    <div id="voice-settings-panel" style="display:none;background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:14px 16px;margin-bottom:10px;gap:12px;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <label style="font-size:11px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;min-width:70px">Voz</label>
+        <select id="voice-select" onchange="updateVoiceSettings()" style="flex:1;min-width:180px;background:#050e18;border:1px solid var(--card-border);color:var(--text-main);padding:6px 10px;border-radius:6px;font-size:12px;font-family:inherit;outline:none">
+          <option value="">Cargando voces...</option>
+        </select>
+        <button onclick="previewVoice()" style="background:var(--accent-dim);border:none;color:var(--text-main);padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">▶ Probar</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <label style="font-size:11px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;min-width:70px">Velocidad</label>
+        <input type="range" id="voice-rate" min="0.5" max="2" step="0.05" value="0.95" oninput="updateVoiceLabel('rate')" style="flex:1;min-width:120px;accent-color:var(--accent)">
+        <span id="voice-rate-lbl" style="font-size:12px;color:var(--accent-bright);min-width:34px;text-align:right">0.95</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <label style="font-size:11px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;min-width:70px">Tono</label>
+        <input type="range" id="voice-pitch" min="0.5" max="2" step="0.05" value="1" oninput="updateVoiceLabel('pitch')" style="flex:1;min-width:120px;accent-color:var(--accent)">
+        <span id="voice-pitch-lbl" style="font-size:12px;color:var(--accent-bright);min-width:34px;text-align:right">1.00</span>
+      </div>
     </div>
     <div class="chat-suggestions">
       <span class="chat-sug" onclick="chatSuggest(this)">¿Quién es Felipe?</span>
@@ -3525,16 +3546,85 @@ function addTyping() {
 }
 function removeTyping() { const t=document.getElementById('chat-typing-indicator'); if(t)t.remove(); }
 
+// ── CONFIGURACIÓN DE VOZ ─────────────────────────────────
+let voiceSettings = { voiceName: '', rate: 0.95, pitch: 1.0 };
+
+function loadVoiceList() {
+  const sel = document.getElementById('voice-select');
+  if (!sel) return;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return;
+  sel.innerHTML = '';
+  const esVoices = voices.filter(v => v.lang.startsWith('es'));
+  const otherVoices = voices.filter(v => !v.lang.startsWith('es'));
+  if (esVoices.length) {
+    const grp = document.createElement('optgroup'); grp.label = '— Español —';
+    esVoices.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')';
+      if (v.name === voiceSettings.voiceName) o.selected = true;
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  }
+  if (otherVoices.length) {
+    const grp = document.createElement('optgroup'); grp.label = '— Otros idiomas —';
+    otherVoices.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')';
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  }
+  if (!voiceSettings.voiceName && esVoices.length) {
+    voiceSettings.voiceName = esVoices[0].name;
+    sel.value = esVoices[0].name;
+  }
+}
+
+function toggleVoiceSettings() {
+  const panel = document.getElementById('voice-settings-panel');
+  const visible = panel.style.display === 'flex';
+  panel.style.display = visible ? 'none' : 'flex';
+  if (!visible) loadVoiceList();
+}
+
+function updateVoiceSettings() {
+  voiceSettings.voiceName = document.getElementById('voice-select').value;
+}
+
+function updateVoiceLabel(type) {
+  const val = parseFloat(document.getElementById('voice-' + type).value).toFixed(2);
+  document.getElementById('voice-' + type + '-lbl').textContent = val;
+  voiceSettings[type] = parseFloat(val);
+}
+
+function previewVoice() {
+  const utt = new SpeechSynthesisUtterance('Hola, esta es una prueba de voz del árbol familiar.');
+  applyVoiceSettings(utt);
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utt);
+}
+
+function applyVoiceSettings(utt) {
+  utt.lang = 'es-ES';
+  utt.rate = voiceSettings.rate;
+  utt.pitch = voiceSettings.pitch;
+  const voices = window.speechSynthesis.getVoices();
+  const chosen = voices.find(v => v.name === voiceSettings.voiceName);
+  const fallback = voices.find(v => v.lang.startsWith('es'));
+  if (chosen) utt.voice = chosen;
+  else if (fallback) utt.voice = fallback;
+}
+
+window.speechSynthesis.onvoiceschanged = loadVoiceList;
+
 function speakText(btn) {
   window.speechSynthesis.cancel();
   const bubble = btn.closest('.chat-bubble');
-  const text = bubble.innerText.replace('🔊','').trim();
+  const text = bubble.innerText.replace('🔊','').replace('⏹','').trim();
   const utt = new SpeechSynthesisUtterance(text);
-  utt.lang = 'es-ES'; utt.rate = 0.95;
-  // Prefer a Spanish voice if available
-  const voices = window.speechSynthesis.getVoices();
-  const esVoice = voices.find(v => v.lang.startsWith('es'));
-  if (esVoice) utt.voice = esVoice;
+  applyVoiceSettings(utt);
   btn.textContent = '⏹';
   utt.onend = () => { btn.textContent = '🔊'; };
   window.speechSynthesis.speak(utt);
