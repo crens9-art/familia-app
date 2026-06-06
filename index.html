@@ -1133,23 +1133,24 @@ td {
   <source src="https://archive.org/download/NuvoleBianchePianoExtremist/NuvoleBianchePianoExtremist.mp3" type="audio/mpeg">
 </audio>
 
-<!-- BOTÓN DE MÚSICA -->
-<button id="music-btn" onclick="toggleMusic()" title="Música" style="
-  position:fixed; bottom:18px; left:18px; z-index:9998;
-  width:38px; height:38px; border-radius:50%;
-  background:rgba(10,25,50,0.75); border:1px solid rgba(77,168,224,0.4);
-  color:#7cc4f0; font-size:17px; cursor:pointer;
-  display:flex; align-items:center; justify-content:center;
-  transition:all 0.2s; backdrop-filter:blur(4px);
-  box-shadow:0 2px 12px rgba(0,0,0,0.5);
-">🎵</button>
-
-
 <!-- LOGIN OVERLAY -->
 <div id="login-overlay">
   <div class="login-box">
     <div class="login-title">🌳 Árbol Familiar</div>
     <div class="login-sub">Registro Genealógico</div>
+
+    <!-- BOTÓN DE MÚSICA (dentro del login) -->
+    <div style="display:flex; justify-content:center; margin-bottom:18px;">
+      <button id="music-btn" onclick="toggleMusic()" title="Música" style="
+        width:42px; height:42px; border-radius:50%;
+        background:rgba(10,25,50,0.85); border:1px solid rgba(77,168,224,0.5);
+        color:#7cc4f0; font-size:18px; cursor:pointer;
+        display:flex; align-items:center; justify-content:center;
+        transition:all 0.2s; backdrop-filter:blur(4px);
+        box-shadow:0 2px 14px rgba(0,0,0,0.6);
+      ">🎵</button>
+    </div>
+
     <div class="login-btn-row">
       <button class="login-user-btn selected" id="btn-visita" onclick="selectUser('visita')">👁 Visita</button>
       <button class="login-user-btn" id="btn-admin" onclick="selectUser('admin')">🔐 Admin</button>
@@ -1458,8 +1459,6 @@ function doLogin() {
   document.getElementById('user-badge-label').textContent = user.label;
   document.getElementById('user-badge-label2').textContent = user.label;
   renderHistPanel(); // cargar historial del usuario que inició sesión
-  // Apagar música con fade suave al entrar
-  stopMusic();
 }
 
 function logoutUser() {
@@ -1469,8 +1468,7 @@ function logoutUser() {
   document.getElementById('login-error').textContent = '';
   selectUser('visita');
   document.getElementById('login-overlay').style.display = 'flex';
-  // Reanudar música al volver al inicio
-  startMusic();
+  // Música ya está sonando (no se detuvo al entrar)
 }
 
 // Initialize: hide pass area is handled by default (admin selected = show pass)
