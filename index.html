@@ -329,6 +329,10 @@ td {
 
 /* ── MOBILE / TABLET IMPROVEMENTS ── */
 @media (max-width: 768px) {
+  #frases-inspiracionales { display: none !important; }
+  #sello-autor-fixed { display: none !important; }
+  #frases-mobile { display: flex !important; }
+  #sello-mobile { display: flex !important; }
   .topbar-inner { flex-wrap: wrap; }
   .logo-area { min-width: 0; padding: 10px 14px; border-right: none; border-bottom: 1px solid #1e3a55; width: 100%; display: flex; justify-content: space-between; align-items: center; }
   .nav-tabs { padding: 0 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -1130,7 +1134,7 @@ td {
 
 
 <audio id="bg-music" loop preload="auto">
-  <source src="https://archive.org/download/NuvoleBianchePianoExtremist/NuvoleBianchePianoExtremist.mp3" type="audio/mpeg">
+  <source src="https://archive.org/download/gladiator-soundtrack-elysium-honor-him-now-we-are-free-1_202103/Gladiator%20Soundtrack%20%27Elysium%27%2C%20%27Honor%20Him%27%2C%20%27Now%20We%20Are%20Free%27%20%281%29.mp3" type="audio/mpeg">
 </audio>
 
 <!-- LOGIN OVERLAY -->
@@ -1178,8 +1182,40 @@ td {
       <button class="login-user-btn" id="btn-admin" onclick="selectUser('admin')">🔐 Admin</button>
     </div>
 
-  <!-- SELLO DE AUTOR -->
-  <div style="
+  <!-- FRASES INSPIRACIONALES (escritorio: esquina derecha) -->
+  <div id="frases-inspiracionales" style="
+    position:fixed; bottom:110px; right:18px;
+    max-width:280px; display:flex; flex-direction:column; align-items:flex-end; gap:10px;
+    pointer-events:none; user-select:none;
+  ">
+    <div style="
+      font-family:'Playfair Display',serif; font-size:11px; line-height:1.6;
+      color:#a0c4e8; text-align:right; opacity:0.72;
+      text-shadow:0 1px 6px rgba(0,0,0,0.9);
+      font-style:italic; font-weight:400;
+      background:rgba(3,9,20,0.45); border-radius:8px; padding:8px 12px;
+      border-right:2px solid rgba(77,168,224,0.35);
+    ">🌳 <em>"Bienvenido a nuestro árbol familiar. Un espacio donde las historias, recuerdos y generaciones permanecen unidas a través del tiempo."</em></div>
+    <div style="
+      font-family:'Playfair Display',serif; font-size:11px; line-height:1.6;
+      color:#a0c4e8; text-align:right; opacity:0.72;
+      text-shadow:0 1px 6px rgba(0,0,0,0.9);
+      font-style:italic; font-weight:400;
+      background:rgba(3,9,20,0.45); border-radius:8px; padding:8px 12px;
+      border-right:2px solid rgba(77,168,224,0.35);
+    ">✨ <em>"Cada rama cuenta una historia, cada generación deja una huella y cada recuerdo mantiene viva nuestra esencia."</em></div>
+    <div style="
+      font-family:'Playfair Display',serif; font-size:11px; line-height:1.6;
+      color:#a0c4e8; text-align:right; opacity:0.72;
+      text-shadow:0 1px 6px rgba(0,0,0,0.9);
+      font-style:italic; font-weight:400;
+      background:rgba(3,9,20,0.45); border-radius:8px; padding:8px 12px;
+      border-right:2px solid rgba(77,168,224,0.35);
+    ">❤️ <em>"Conocer nuestras raíces es comprender quiénes somos. Cada nombre en este árbol guarda una historia que merece ser recordada."</em></div>
+  </div>
+
+  <!-- SELLO DE AUTOR (escritorio) -->
+  <div id="sello-autor-fixed" style="
     position:fixed; bottom:16px; right:18px;
     display:flex; flex-direction:column; align-items:flex-end; gap:4px;
     pointer-events:none; user-select:none;
@@ -1194,12 +1230,64 @@ td {
       text-shadow: 0 1px 4px rgba(0,0,0,0.8);
       font-weight:600; opacity:0.75;
     ">Felipe González Cabrera</div>
+    <div style="
+      font-family:'Source Sans 3',sans-serif;
+      font-size:9px; letter-spacing:3px; text-transform:uppercase;
+      color:#7aa8cc; text-align:right;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+      font-weight:400; opacity:0.65;
+    ">Autor</div>
   </div>
     <div id="login-pass-area">
       <input type="password" id="login-pass-input" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
     <button class="login-enter-btn" onclick="doLogin()">Entrar →</button>
     <div id="login-error"></div>
+
+    <!-- FRASES + FIRMA solo en móvil (dentro del login) -->
+    <div id="frases-mobile" style="
+      display:none; flex-direction:column; align-items:center; gap:8px;
+      margin-top:24px; padding-top:18px;
+      border-top:1px solid #1a3050;
+    ">
+      <div style="
+        font-family:'Playfair Display',serif; font-size:10px; line-height:1.6;
+        color:#7aa8cc; text-align:center; opacity:0.8; font-style:italic;
+        padding:0 4px;
+      ">🌳 <em>"Bienvenido a nuestro árbol familiar. Un espacio donde las historias, recuerdos y generaciones permanecen unidas a través del tiempo."</em></div>
+      <div style="
+        font-family:'Playfair Display',serif; font-size:10px; line-height:1.6;
+        color:#7aa8cc; text-align:center; opacity:0.8; font-style:italic;
+        padding:0 4px;
+      ">✨ <em>"Cada rama cuenta una historia, cada generación deja una huella y cada recuerdo mantiene viva nuestra esencia."</em></div>
+      <div style="
+        font-family:'Playfair Display',serif; font-size:10px; line-height:1.6;
+        color:#7aa8cc; text-align:center; opacity:0.8; font-style:italic;
+        padding:0 4px;
+      ">❤️ <em>"Conocer nuestras raíces es comprender quiénes somos. Cada nombre en este árbol guarda una historia que merece ser recordada."</em></div>
+    </div>
+
+    <div id="sello-mobile" style="
+      display:none; flex-direction:column; align-items:center; gap:4px;
+      margin-top:16px; pointer-events:none; user-select:none;
+    ">
+      <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/4QK+RXhpZgAATU0AKgAAAAgAAodpAAQAAAABAAABMuocAAcAAAEMAAAAJgAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaQAwACAAAAFAAAAoyQBAACAAAAFAAAAqCSCAADAAAAAQAAAACSkQACAAAAAzE0AACSkgACAAAAAzE0AADqHAAHAAABDAAAAYAAAAAAHOoAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADIwMjY6MDQ6MDkgMjI6MzU6NTIAMjAyNjowNDowOSAyMjozNTo1MgAAAP/hArBodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvADw/eHBhY2tldCBiZWdpbj0n77u/JyBpZD0nVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkJz8+DQo8eDp4bXBtZXRhIHhtbG5zOng9ImFkb2JlOm5zOm1ldGEvIj48cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6ZXhpZj0iaHR0cDovL25zLmFkb2JlLmNvbS9leGlmLzEuMC8iPjxleGlmOkRhdGVUaW1lT3JpZ2luYWw+MjAyNi0wNC0wOVQyMjozNTo1Mi4xNDA8L2V4aWY6RGF0ZVRpbWVPcmlnaW5hbD48L3JkZjpEZXNjcmlwdGlvbj48L3JkZjpSREY+PC94OnhtcG1ldGE+DQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPD94cGFja2V0IGVuZD0ndyc/Pv/bAEMAAwICAwICAwMDAwQDAwQFCAUFBAQFCgcHBggMCgwMCwoLCw0OEhANDhEOCwsQFhARExQVFRUMDxcYFhQYEhQVFP/bAEMBAwQEBQQFCQUFCRQNCw0UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFP/AABEIAeAFoAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/AP1QooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiikLAd6AFoqreare3iihQljmqNFFFJRb2QXOloqnbahDc4AIVv7pqyDkZFJpp2YBRRRSAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z"
+           style="width:110px; height:auto; display:block; opacity:0.85; margin:0 auto;"
+           alt="Firma F. Cabrera">
+      <div style="
+        font-family:'Playfair Display',serif;
+        font-size:11px; letter-spacing:2px; text-transform:uppercase;
+        color:#a0c4e8; text-align:center;
+        font-weight:600; opacity:1;
+      ">Felipe González Cabrera</div>
+      <div style="
+        font-family:'Source Sans 3',sans-serif;
+        font-size:9px; letter-spacing:3px; text-transform:uppercase;
+        color:#7aa8cc; text-align:center;
+        font-weight:400; opacity:0.9;
+      ">Autor</div>
+    </div>
+
   </div>
 </div>
 
